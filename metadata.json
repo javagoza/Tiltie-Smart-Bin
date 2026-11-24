@@ -1,0 +1,6 @@
+{
+  "name": "Tiltie Smart Bin — Waste Classification Service",
+  "description": "Multimodal smart office waste classification REST service and sensor console combining tray vision with MFCC acoustic and vibration analysis.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
