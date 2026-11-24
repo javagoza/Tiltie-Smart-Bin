@@ -439,15 +439,15 @@ curl -X POST "${origin}/api/v1/classify" \\
           </h2>
           <div className="divide-y divide-slate-100 text-xs">
             <div className="py-2.5 flex items-start gap-3">
-              <span className="font-mono font-semibold text-emerald-700 w-24 shrink-0">
-                ACTUATE_CHUTE
+              <span className="font-mono font-semibold text-emerald-700 w-40 shrink-0">
+                ACTUATE_COMPARTMENT
               </span>
               <p className="text-slate-600">
-                Confidence meets threshold; actuate Chute 01–04 (`Paper`, `Packaging`, `Organic Waste`, `General Waste`).
+                Confidence meets threshold; actuate Compartment 01–04 (`Paper`, `Packaging`, `Organic Waste`, `General Waste`).
               </p>
             </div>
             <div className="py-2.5 flex items-start gap-3">
-              <span className="font-mono font-semibold text-amber-700 w-24 shrink-0">
+              <span className="font-mono font-semibold text-amber-700 w-40 shrink-0">
                 MANUAL_REVIEW
               </span>
               <p className="text-slate-600">
@@ -455,7 +455,7 @@ curl -X POST "${origin}/api/v1/classify" \\
               </p>
             </div>
             <div className="py-2.5 flex items-start gap-3">
-              <span className="font-mono font-semibold text-rose-700 w-24 shrink-0">
+              <span className="font-mono font-semibold text-rose-700 w-40 shrink-0">
                 REMOVE_ITEM
               </span>
               <p className="text-slate-600">
@@ -463,7 +463,7 @@ curl -X POST "${origin}/api/v1/classify" \\
               </p>
             </div>
             <div className="py-2.5 flex items-start gap-3">
-              <span className="font-mono font-semibold text-slate-900 w-24 shrink-0 tabular-nums">
+              <span className="font-mono font-semibold text-slate-900 w-40 shrink-0 tabular-nums">
                 400 / 422 / 500
               </span>
               <p className="text-slate-600">

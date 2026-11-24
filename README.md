@@ -7,9 +7,9 @@
 ## Screenshots
 
 ### 1. Classification Workbench & 4×20 Hardware LCD Readout
-Real-time tray camera/upload view, 4-compartment chute actuator, 4×20 character hardware LCD readout (`Row 1` outcome + confidence, `Rows 2–4` concise reasoning), pre-flight **Health Check** bar, and synchronized impact waveform/MFCC vectors.
+Real-time tray camera/upload view, 4-compartment actuator, 4×20 character hardware LCD readout (`Row 1` outcome + confidence, `Rows 2–4` concise reasoning), pre-flight **Health Check** bar, and synchronized impact waveform/MFCC vectors.
 
-![Tiltie Classification Workbench](docs/screenshots/01-workbench-chute.png)
+![Tiltie Classification Workbench](docs/screenshots/01-workbench-compartment.png)
 
 ### 2. Acoustic & Vibration Signal Lab
 Interactive lab for synthesizing material impact profiles, recording microphone transients, uploading custom RIFF/WAV files, editing 1D piezo vibration arrays, and inspecting 20-band Mel spectra and 13-coefficient MFCC vectors.
@@ -34,10 +34,10 @@ Live request/response payload inspector, complete endpoint directory, automated 
 
 | Outcome | Action | Description & Routing Behavior |
 | --- | --- | --- |
-| `Paper` | `ACTUATE_CHUTE` | Chute 01 — Clean office paper, sticky notes, envelopes, cardboard scraps |
-| `Packaging` | `ACTUATE_CHUTE` | Chute 02 — Foil wrappers, snack pouches, caps, cans, blister packs, coffee pods |
-| `Organic Waste` | `ACTUATE_CHUTE` | Chute 03 — Apple cores, peels, coffee grounds/filters, tea bags, food-soiled napkins |
-| `General Waste` | `ACTUATE_CHUTE` | Chute 04 — Pens, tape, broken plastics, non-food tissues, mixed non-recyclables |
+| `Paper` | `ACTUATE_COMPARTMENT` | Compartment 01 — Clean office paper, sticky notes, envelopes, cardboard scraps |
+| `Packaging` | `ACTUATE_COMPARTMENT` | Compartment 02 — Foil wrappers, snack pouches, caps, cans, blister packs, coffee pods |
+| `Organic Waste` | `ACTUATE_COMPARTMENT` | Compartment 03 — Apple cores, peels, coffee grounds/filters, tea bags, food-soiled napkins |
+| `General Waste` | `ACTUATE_COMPARTMENT` | Compartment 04 — Pens, tape, broken plastics, non-food tissues, mixed non-recyclables |
 | `Unsupported Waste` | `REMOVE_ITEM` | Rejects glass, batteries, e-waste, bulbs, sharps, or hazardous items with removal instructions |
 | `Unclassifiable` | `MANUAL_CLASSIFICATION_REQUIRED` | Triggered when uncertain or below `confidence_threshold` (default `0.72`); prompts manual labeling |
 
@@ -86,7 +86,7 @@ Live request/response payload inspector, complete endpoint directory, automated 
 │   ├── utils/
 │   │   ├── audioWav.ts          # Browser WAV encoder/decoder, 512px JPEG compressor, synth
 │   │   └── download.ts          # Authenticated fetch+Blob file downloader
-│   └── components/              # TopBar, HealthCheckBar, TrayAndChuteStage, SignalCharts, etc.
+│   └── components/              # TopBar, HealthCheckBar, TrayAndCompartmentStage, SignalCharts, etc.
 ├── clients/python/
 │   ├── tiltie_client.py         # Zero-dependency Python 3.9+ SDK
 │   ├── example_drop.py          # Runnable CLI drop example

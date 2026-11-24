@@ -14,7 +14,7 @@ import type {
   Compartment,
 } from '../shared/types';
 
-interface TrayAndChuteStageProps {
+interface TrayAndCompartmentStageProps {
   imageUrl: string;
   imageLabel: string;
   result: ClassifyResponse | null;
@@ -42,7 +42,7 @@ const COMPARTMENTS: {
 }[] = [
   {
     id: 'Paper',
-    code: 'CHUTE 01',
+    code: 'COMPARTMENT 01',
     examples: 'Sticky notes, clean envelopes, cardboard',
     activeBg: 'bg-sky-50',
     activeBorder: 'border-sky-600',
@@ -50,7 +50,7 @@ const COMPARTMENTS: {
   },
   {
     id: 'Packaging',
-    code: 'CHUTE 02',
+    code: 'COMPARTMENT 02',
     examples: 'Foil wrappers, snack pouches, caps, pods',
     activeBg: 'bg-amber-50',
     activeBorder: 'border-amber-600',
@@ -58,7 +58,7 @@ const COMPARTMENTS: {
   },
   {
     id: 'Organic Waste',
-    code: 'CHUTE 03',
+    code: 'COMPARTMENT 03',
     examples: 'Apple cores, coffee grounds, soiled napkins',
     activeBg: 'bg-emerald-50',
     activeBorder: 'border-emerald-600',
@@ -66,7 +66,7 @@ const COMPARTMENTS: {
   },
   {
     id: 'General Waste',
-    code: 'CHUTE 04',
+    code: 'COMPARTMENT 04',
     examples: 'Pens, tape, mixed plastics, non-food tissues',
     activeBg: 'bg-slate-100',
     activeBorder: 'border-slate-700',
@@ -109,7 +109,7 @@ function buildClientFallbackLcd(
   return [row1, rows[0], rows[1], rows[2]];
 }
 
-export const TrayAndChuteStage: React.FC<TrayAndChuteStageProps> = ({
+export const TrayAndCompartmentStage: React.FC<TrayAndCompartmentStageProps> = ({
   imageUrl,
   imageLabel,
   result,
@@ -370,7 +370,7 @@ export const TrayAndChuteStage: React.FC<TrayAndChuteStageProps> = ({
         </div>
       </div>
 
-      {/* Right: 4-Compartment Chute Actuator + Exception Handlers */}
+      {/* Right: 4-Compartment Actuator + Exception Handlers */}
       <div className="lg:col-span-6 bg-white border border-slate-200 rounded-lg p-5 flex flex-col justify-between">
         <div>
           <div className="flex items-center justify-between gap-4 mb-4">
@@ -660,7 +660,7 @@ export const TrayAndChuteStage: React.FC<TrayAndChuteStageProps> = ({
           ) : (
             <div className="border-t border-slate-200 pt-5 text-sm text-slate-500">
               Select an office waste specimen or upload a tray photo, toggle optional acoustic and vibration sensors, and click{' '}
-              <strong className="text-slate-700 font-medium">Classify Drop</strong> to evaluate chutes 1–4, unsupported waste detection, or manual review.
+              <strong className="text-slate-700 font-medium">Classify Drop</strong> to evaluate compartments 1–4, unsupported waste detection, or manual review.
             </div>
           )}
         </div>
@@ -680,7 +680,7 @@ export const TrayAndChuteStage: React.FC<TrayAndChuteStageProps> = ({
                   ? '▲ Manual Review'
                   : result.conflict_detected
                     ? '▲ Conflict Flagged'
-                    : '● Chute Actuated'
+                    : '● Compartment Actuated'
               : '● Ready'}
           </span>
         </div>

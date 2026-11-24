@@ -7,7 +7,7 @@ import { HealthCheckBar } from './components/HealthCheckBar';
 import { MfccBarChart, WaveformChart } from './components/SignalCharts';
 import { SignalLabView } from './components/SignalLabView';
 import { TopBar, type ActiveTab } from './components/TopBar';
-import { TrayAndChuteStage } from './components/TrayAndChuteStage';
+import { TrayAndCompartmentStage } from './components/TrayAndCompartmentStage';
 import type {
   AssignableLabel,
   ClassificationOutcome,
@@ -94,7 +94,7 @@ const REFERENCE_TRAY_PRESETS: ReferenceTrayPreset[] = [
     shortLabel: 'AA Battery',
     expectedOutcome: 'Unsupported Waste',
     imageUrl: '/src/assets/images/waste_aa_battery_1795451066817.jpg',
-    materialNote: 'Special e-waste / battery · must not enter chutes 1–4',
+    materialNote: 'Special e-waste / battery · must not enter compartments 1–4',
     defaultAcousticPreset: 'metallic_pod_tap',
   },
   {
@@ -663,7 +663,7 @@ export default function App() {
         action:
           assignedLabel === 'Unsupported Waste'
             ? 'REMOVE_ITEM'
-            : 'ACTUATE_CHUTE',
+            : 'ACTUATE_COMPARTMENT',
         requires_manual_classification: false,
         reasoning: `Manual operator label: ${assignedLabel}`.slice(0, 60),
         lcd_display: [
@@ -1020,7 +1020,7 @@ export default function App() {
 
             {/* Right Main Viewport */}
             <div className="xl:col-span-8 space-y-6">
-              <TrayAndChuteStage
+              <TrayAndCompartmentStage
                 imageUrl={activeImageUrl}
                 imageLabel={activeImageLabel}
                 result={lastResponse}

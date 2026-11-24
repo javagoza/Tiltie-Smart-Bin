@@ -44,7 +44,7 @@ ClassificationOutcome = Literal[
     "Unclassifiable",
 ]
 DispositionAction = Literal[
-    "ACTUATE_CHUTE",
+    "ACTUATE_COMPARTMENT",
     "MANUAL_CLASSIFICATION_REQUIRED",
     "REMOVE_ITEM",
 ]

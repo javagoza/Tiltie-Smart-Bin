@@ -9,7 +9,7 @@ export type AssignableLabel = Compartment | 'Unsupported Waste';
 export type ClassificationOutcome = AssignableLabel | 'Unclassifiable';
 
 export type DispositionAction =
-  | 'ACTUATE_CHUTE'
+  | 'ACTUATE_COMPARTMENT'
   | 'MANUAL_CLASSIFICATION_REQUIRED'
   | 'REMOVE_ITEM';
 

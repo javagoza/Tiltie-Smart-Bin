@@ -20,11 +20,11 @@ import {
 export const DEFAULT_CONFIDENCE_THRESHOLD = 0.72;
 
 export const SYSTEM_INSTRUCTION = `You classify small office waste items on a smart bin tray into one of six outcomes:
-Chutes 1-4:
-- "Paper" (Chute 01): Clean paper, sticky notes, cardboard, non-foil envelopes.
-- "Packaging" (Chute 02): Plastic wrappers, snack pouches, caps, cans, blister packs, foil, coffee pods.
-- "Organic Waste" (Chute 03): Apple cores, peels, coffee grounds/filters, tea bags, food scraps, soiled napkins.
-- "General Waste" (Chute 04): Pens/markers, tape, broken plastics, non-food tissues, mixed non-recyclables.
+Compartments 1-4:
+- "Paper" (Compartment 01): Clean paper, sticky notes, cardboard, non-foil envelopes.
+- "Packaging" (Compartment 02): Plastic wrappers, snack pouches, caps, cans, blister packs, foil, coffee pods.
+- "Organic Waste" (Compartment 03): Apple cores, peels, coffee grounds/filters, tea bags, food scraps, soiled napkins.
+- "General Waste" (Compartment 04): Pens/markers, tape, broken plastics, non-food tissues, mixed non-recyclables.
 Exceptions:
 - "Unsupported Waste": Glass, batteries, e-waste, bulbs, sharps, hazardous items. Provide a brief "disposal_instruction" telling the user to remove it.
 - "Unclassifiable": Unrecognizable or ambiguous items; return confidence < 0.70 rather than guessing.
@@ -161,10 +161,10 @@ export function buildLcdDisplay(
 ): { lcd_display: [string, string, string, string]; compactReasoning: string } {
   const pctStr = `${Math.round(confidence * 100)}%`;
   const headerTag: Record<ClassificationOutcome, string> = {
-    Paper: 'CH1:Paper',
-    Packaging: 'CH2:Packaging',
-    'Organic Waste': 'CH3:Organic',
-    'General Waste': 'CH4:General',
+    Paper: 'C01:Paper',
+    Packaging: 'C02:Packaging',
+    'Organic Waste': 'C03:Organic',
+    'General Waste': 'C04:General',
     'Unsupported Waste': 'REMOVE:Unsup',
     Unclassifiable: 'MANUAL:Review',
   };
@@ -493,7 +493,7 @@ Return JSON in English. "reasoning" MUST be <=60 chars (fits 3x20 LCD, no newlin
   const confidence = Math.max(0, Math.min(1, Number(parsed.confidence) || 0));
 
   let finalOutcome: ClassificationOutcome = parsed.compartment;
-  let action: DispositionAction = 'ACTUATE_CHUTE';
+  let action: DispositionAction = 'ACTUATE_COMPARTMENT';
   let requiresManual = false;
   let suggestedCompartment: AssignableLabel | undefined;
   let disposalInstruction: string | undefined;
@@ -517,7 +517,7 @@ Return JSON in English. "reasoning" MUST be <=60 chars (fits 3x20 LCD, no newlin
     requiresManual = true;
   } else {
     finalOutcome = parsed.compartment;
-    action = 'ACTUATE_CHUTE';
+    action = 'ACTUATE_COMPARTMENT';
     requiresManual = false;
   }
 

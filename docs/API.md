@@ -141,11 +141,11 @@ Classifies a waste drop into one of **6 outcomes** and returns a **4x20 LCD disp
 
 | `compartment` | `action` | Hardware / Operator Behavior |
 | --- | --- | --- |
-| `Paper` | `ACTUATE_CHUTE` | Route to Chute 01 |
-| `Packaging` | `ACTUATE_CHUTE` | Route to Chute 02 |
-| `Organic Waste` | `ACTUATE_CHUTE` | Route to Chute 03 |
-| `General Waste` | `ACTUATE_CHUTE` | Route to Chute 04 |
-| `Unsupported Waste` | `REMOVE_ITEM` | Display `disposal_instruction`; do not actuate chutes |
+| `Paper` | `ACTUATE_COMPARTMENT` | Route to Compartment 01 |
+| `Packaging` | `ACTUATE_COMPARTMENT` | Route to Compartment 02 |
+| `Organic Waste` | `ACTUATE_COMPARTMENT` | Route to Compartment 03 |
+| `General Waste` | `ACTUATE_COMPARTMENT` | Route to Compartment 04 |
+| `Unsupported Waste` | `REMOVE_ITEM` | Display `disposal_instruction`; do not actuate compartments |
 | `Unclassifiable` | `MANUAL_CLASSIFICATION_REQUIRED` | Prompt operator; save label via `POST /api/v1/samples` |
 
 **200 OK Response**
@@ -157,14 +157,14 @@ Classifies a waste drop into one of **6 outcomes** and returns a **4x20 LCD disp
   "latency_ms": 840,
   "identified_item": "Crumpled aluminum foil wrapper",
   "compartment": "Packaging",
-  "action": "ACTUATE_CHUTE",
+  "action": "ACTUATE_COMPARTMENT",
   "requires_manual_classification": false,
   "confidence": 0.95,
   "confidence_threshold": 0.72,
   "modalities_used": ["image", "impact_audio_mfcc", "vibration_mfcc"],
   "reasoning": "Metallic foil sheen and crisp high-freq tap.",
   "lcd_display": [
-    "CH2:Packaging    95%",
+    "C02:Packaging    95%",
     "Metallic foil sheen ",
     "and crisp high-freq ",
     "tap.                "

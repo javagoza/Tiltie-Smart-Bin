@@ -53,8 +53,8 @@ def main() -> None:
     for idx, line in enumerate(result.lcd_display, start=1):
         print(f"     L{idx}: [{line}]")
 
-    if result.action == "ACTUATE_CHUTE":
-        print(f"-> Actuating chute for {result.compartment}.")
+    if result.action == "ACTUATE_COMPARTMENT":
+        print(f"-> Actuating compartment for {result.compartment}.")
     elif result.action == "REMOVE_ITEM":
         print(f"-> Unsupported Waste! {result.disposal_instruction}")
     elif result.action == "MANUAL_CLASSIFICATION_REQUIRED":

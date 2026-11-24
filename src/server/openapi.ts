@@ -13,7 +13,7 @@ export function buildOpenApiSpec(serverUrl: string): Record<string, unknown> {
       title: 'Tiltie Smart Bin Classification API',
       version: '1.1.0',
       description:
-        'Multimodal smart office waste classification REST API combining tray photography with Mel-Frequency Cepstral Coefficients (MFCC) from impact audio and tray vibration traces. Supports 4 managed chutes (Paper, Packaging, Organic Waste, General Waste), Unsupported Waste rejection, Unclassifiable manual review, a 4x20 hardware LCD readout, and a continuous-learning sample dataset.',
+        'Multimodal smart office waste classification REST API combining tray photography with Mel-Frequency Cepstral Coefficients (MFCC) from impact audio and tray vibration traces. Supports 4 managed compartments (Paper, Packaging, Organic Waste, General Waste), Unsupported Waste rejection, Unclassifiable manual review, a 4x20 hardware LCD readout, and a continuous-learning sample dataset.',
       contact: {
         name: 'Tiltie Smart Bin API',
       },
@@ -194,8 +194,8 @@ export function buildOpenApiSpec(serverUrl: string): Record<string, unknown> {
                 'application/json': {
                   schema: { $ref: '#/components/schemas/ClassifyResponse' },
                   examples: {
-                    chuteActuated: {
-                      summary: 'Chute 02 Packaging actuated',
+                    compartmentActuated: {
+                      summary: 'Compartment 02 Packaging actuated',
                       value: {
                         request_id: 'req_20261124_001',
                         bin_id: 'tiltie-office-3f-01',
@@ -203,14 +203,14 @@ export function buildOpenApiSpec(serverUrl: string): Record<string, unknown> {
                         latency_ms: 840,
                         identified_item: 'Crumpled aluminum foil wrapper',
                         compartment: 'Packaging',
-                        action: 'ACTUATE_CHUTE',
+                        action: 'ACTUATE_COMPARTMENT',
                         requires_manual_classification: false,
                         confidence: 0.95,
                         confidence_threshold: 0.72,
                         modalities_used: ['image', 'impact_audio_mfcc', 'vibration_mfcc'],
                         reasoning: 'Metallic foil sheen and crisp high-freq tap.',
                         lcd_display: [
-                          'CH2:Packaging    95%',
+                          'C02:Packaging    95%',
                           'Metallic foil sheen ',
                           'and crisp high-freq ',
                           'tap.                ',
@@ -521,7 +521,7 @@ export function buildOpenApiSpec(serverUrl: string): Record<string, unknown> {
         },
         DispositionAction: {
           type: 'string',
-          enum: ['ACTUATE_CHUTE', 'MANUAL_CLASSIFICATION_REQUIRED', 'REMOVE_ITEM'],
+          enum: ['ACTUATE_COMPARTMENT', 'MANUAL_CLASSIFICATION_REQUIRED', 'REMOVE_ITEM'],
         },
         ModalityId: {
           type: 'string',
