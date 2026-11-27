@@ -6,6 +6,11 @@
 
 ## Screenshots
 
+### Running a Classification
+End-to-end walkthrough of selecting a waste item, sending it to the classifier, and inspecting the predicted category, confidence score, routing decision, concise explanation, and simulated 4×20 hardware LCD readout:
+
+![Running a Classification](docs/screenshots/running-a-classification.gif)
+
 ### 1. Classification Workbench & 4×20 Hardware LCD Readout
 Real-time tray camera/upload view, 4-compartment actuator, 4×20 character hardware LCD readout (`Row 1` outcome + confidence, `Rows 2–4` concise reasoning), pre-flight **Health Check** bar, and synchronized impact waveform/MFCC vectors.
 

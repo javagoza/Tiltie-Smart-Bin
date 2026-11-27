@@ -16,12 +16,15 @@ export async function downloadApiFile(
   const text = await res.text();
   const ct = res.headers.get('content-type') || '';
 
-  if (
-    !res.ok ||
-    ct.includes('text/html') ||
+  const trimmedLower = text.trimStart().slice(0, 512).toLowerCase();
+  const looksLikeHtmlDoc =
+    ct.toLowerCase().includes('text/html') ||
+    trimmedLower.startsWith('<!doctype html') ||
+    trimmedLower.startsWith('<html') ||
     text.includes('<title>Cookie check</title>') ||
-    text.includes('Starting Server')
-  ) {
+    text.includes('<title>Starting Server');
+
+  if (!res.ok || looksLikeHtmlDoc) {
     throw new Error(
       `Download returned HTML instead of ${filename} (HTTP ${res.status}). Reload the page if the preview session expired.`,
     );
