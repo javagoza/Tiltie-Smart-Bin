@@ -457,7 +457,7 @@ export function buildOpenApiSpec(serverUrl: string): Record<string, unknown> {
           operationId: 'getDropHistory',
           responses: {
             '200': {
-              description: 'Up to 50 most recent drop log entries.',
+              description: 'Up to 50 most recent drop log entries (summaries without raw payloads).',
               content: {
                 'application/json': {
                   schema: {
@@ -470,6 +470,46 @@ export function buildOpenApiSpec(serverUrl: string): Record<string, unknown> {
                       },
                     },
                   },
+                },
+              },
+            },
+          },
+        },
+      },
+      '/api/v1/history/{request_id}': {
+        get: {
+          tags: ['Drop History'],
+          summary: 'Fetch full drop event including stored image, audio, and vibration inputs',
+          operationId: 'getDropHistoryEntry',
+          parameters: [
+            {
+              name: 'request_id',
+              in: 'path',
+              required: true,
+              schema: { type: 'string' },
+              description: 'Request ID of the recorded drop event.',
+            },
+          ],
+          responses: {
+            '200': {
+              description: 'Full DropLogEntry including stored request_payload when available.',
+              content: {
+                'application/json': {
+                  schema: {
+                    type: 'object',
+                    required: ['item'],
+                    properties: {
+                      item: { $ref: '#/components/schemas/DropLogEntry' },
+                    },
+                  },
+                },
+              },
+            },
+            '404': {
+              description: 'Drop history entry not found.',
+              content: {
+                'application/json': {
+                  schema: { $ref: '#/components/schemas/ErrorResponse' },
                 },
               },
             },
@@ -725,6 +765,11 @@ export function buildOpenApiSpec(serverUrl: string): Record<string, unknown> {
                 manual_label: { $ref: '#/components/schemas/AssignableLabel' },
                 manual_labeled_at: { type: 'string', format: 'date-time' },
                 sample_id: { type: 'string' },
+                has_stored_payload: {
+                  type: 'boolean',
+                  description: 'True when original image, audio, and vibration inputs are persisted.',
+                },
+                request_payload: { $ref: '#/components/schemas/ClassifyRequest' },
               },
             },
           ],

@@ -5,6 +5,7 @@ import { DatabaseSync } from 'node:sqlite';
 import type {
   AssignableLabel,
   ClassificationOutcome,
+  ClassifyRequest,
   DatasetStats,
   DropLogEntry,
   LabeledSample,
@@ -50,6 +51,7 @@ db.exec(`
     timestamp TEXT NOT NULL,
     source TEXT NOT NULL,
     payload_json TEXT NOT NULL,
+    request_payload_json TEXT,
     manual_label TEXT,
     manual_labeled_at TEXT,
     sample_id TEXT
@@ -59,17 +61,29 @@ db.exec(`
     ON drop_history (timestamp DESC);
 `);
 
-export function insertDropHistory(entry: DropLogEntry): void {
+try {
+  db.exec('ALTER TABLE drop_history ADD COLUMN request_payload_json TEXT;');
+} catch {
+  // Column already exists on fresh or migrated databases
+}
+
+export function insertDropHistory(
+  entry: DropLogEntry,
+  requestPayload?: ClassifyRequest,
+): void {
+  const { request_payload: inlineRequest, ...entryWithoutRawRequest } = entry;
+  const effectiveRequest = requestPayload ?? inlineRequest;
   const stmt = db.prepare(`
     INSERT OR REPLACE INTO drop_history (
-      request_id, timestamp, source, payload_json, manual_label, manual_labeled_at, sample_id
-    ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      request_id, timestamp, source, payload_json, request_payload_json, manual_label, manual_labeled_at, sample_id
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `);
   stmt.run(
     entry.request_id,
     entry.timestamp,
     entry.source,
-    JSON.stringify(entry),
+    JSON.stringify(entryWithoutRawRequest),
+    effectiveRequest ? JSON.stringify(effectiveRequest) : null,
     entry.manual_label ?? null,
     entry.manual_labeled_at ?? null,
     entry.sample_id ?? null,
@@ -78,13 +92,14 @@ export function insertDropHistory(entry: DropLogEntry): void {
 
 export function getDropHistory(limit = 50): DropLogEntry[] {
   const stmt = db.prepare(`
-    SELECT payload_json, manual_label, manual_labeled_at, sample_id
+    SELECT payload_json, (request_payload_json IS NOT NULL) AS has_payload, manual_label, manual_labeled_at, sample_id
     FROM drop_history
     ORDER BY timestamp DESC
     LIMIT ?
   `);
   const rows = stmt.all(limit) as Array<{
     payload_json: string;
+    has_payload: number;
     manual_label: string | null;
     manual_labeled_at: string | null;
     sample_id: string | null;
@@ -92,11 +107,41 @@ export function getDropHistory(limit = 50): DropLogEntry[] {
 
   return rows.map((r) => {
     const parsed = JSON.parse(r.payload_json) as DropLogEntry;
+    parsed.has_stored_payload = Boolean(r.has_payload);
     if (r.manual_label) parsed.manual_label = r.manual_label as AssignableLabel;
     if (r.manual_labeled_at) parsed.manual_labeled_at = r.manual_labeled_at;
     if (r.sample_id) parsed.sample_id = r.sample_id;
     return parsed;
   });
+}
+
+export function getDropHistoryByRequestId(requestId: string): DropLogEntry | null {
+  const stmt = db.prepare(`
+    SELECT payload_json, request_payload_json, manual_label, manual_labeled_at, sample_id
+    FROM drop_history
+    WHERE request_id = ?
+    LIMIT 1
+  `);
+  const row = stmt.get(requestId) as
+    | {
+        payload_json: string;
+        request_payload_json: string | null;
+        manual_label: string | null;
+        manual_labeled_at: string | null;
+        sample_id: string | null;
+      }
+    | undefined;
+
+  if (!row) return null;
+  const parsed = JSON.parse(row.payload_json) as DropLogEntry;
+  parsed.has_stored_payload = Boolean(row.request_payload_json);
+  if (row.request_payload_json) {
+    parsed.request_payload = JSON.parse(row.request_payload_json) as ClassifyRequest;
+  }
+  if (row.manual_label) parsed.manual_label = row.manual_label as AssignableLabel;
+  if (row.manual_labeled_at) parsed.manual_labeled_at = row.manual_labeled_at;
+  if (row.sample_id) parsed.sample_id = row.sample_id;
+  return parsed;
 }
 
 export function markDropManuallyLabeled(

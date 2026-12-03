@@ -23,6 +23,7 @@ import type {
 import {
   type AcousticPresetId,
   compressImageToJpegBase64,
+  decodeWavBase64Client,
   imageUrlToBase64,
   playWavBase64,
   synthesizeDropSignals,
@@ -185,6 +186,7 @@ export default function App() {
   } | null>(null);
 
   const [dropHistory, setDropHistory] = useState<DropLogEntry[]>([]);
+  const [loadingHistoryId, setLoadingHistoryId] = useState<string | null>(null);
   const [labeledSamples, setLabeledSamples] = useState<LabeledSample[]>([]);
   const [datasetStats, setDatasetStats] = useState<DatasetStats>(EMPTY_STATS);
   const [systemInstruction, setSystemInstruction] = useState<string>('');
@@ -706,6 +708,120 @@ export default function App() {
     setDropHistory([]);
   };
 
+  const handleSelectHistoryEntry = async (
+    entry: DropLogEntry,
+    targetTab: 'workbench' | 'signal-lab' = 'workbench',
+  ) => {
+    setErrorMsg(null);
+    setLoadingHistoryId(entry.request_id);
+
+    let fullEntry: DropLogEntry = entry;
+    try {
+      const detail = await safeFetchJson<{ item?: DropLogEntry }>(
+        `/api/v1/history/${encodeURIComponent(entry.request_id)}`,
+      );
+      if (detail?.item) {
+        fullEntry = detail.item;
+      }
+    } finally {
+      setLoadingHistoryId(null);
+    }
+
+    setLastResponse(fullEntry);
+    setManualConfirmationMsg(
+      fullEntry.manual_label
+        ? `Previously labeled manually as "${fullEntry.manual_label}".`
+        : null,
+    );
+    setBinId(fullEntry.bin_id || 'tiltie-office-3f-01');
+    if (fullEntry.model_used) setSelectedModel(fullEntry.model_used);
+    if (typeof fullEntry.confidence_threshold === 'number') {
+      setConfidenceThreshold(fullEntry.confidence_threshold);
+    }
+    if (fullEntry.mfcc_summary) {
+      setMfccPreview(fullEntry.mfcc_summary);
+    }
+
+    const reqPayload = fullEntry.request_payload;
+    if (reqPayload) {
+      setLastRequest(reqPayload);
+
+      if (reqPayload.options?.enable_grounding !== undefined) {
+        setGroundingEnabled(Boolean(reqPayload.options.enable_grounding));
+      }
+
+      if (reqPayload.image?.data_base64) {
+        const cleanImgB64 = reqPayload.image.data_base64
+          .replace(/^data:image\/[a-zA-Z+]+;base64,/, '')
+          .trim();
+        const mimeType =
+          reqPayload.image.mime_type === 'image/png' ? 'image/png' : 'image/jpeg';
+        const approxKb = Math.max(1, Math.round((cleanImgB64.length * 0.75) / 1024));
+        const normalizedImage = {
+          mime_type: mimeType,
+          data_base64: cleanImgB64,
+        } as const;
+        setSelectedPreset(null);
+        setSimulateConflict(false);
+        setCustomImagePayload(normalizedImage);
+        setLastImageSent(normalizedImage);
+        setCustomImageUrl(`data:${mimeType};base64,${cleanImgB64}`);
+        setCustomImageLabel(
+          `Logged Drop (${fullEntry.source.toUpperCase()}) · ${fullEntry.request_id} (${approxKb} KB)`,
+        );
+      }
+
+      if (reqPayload.impact_audio?.data_base64) {
+        try {
+          const decoded = decodeWavBase64Client(reqPayload.impact_audio.data_base64);
+          setAudioEnabled(true);
+          setAudioWavBase64(reqPayload.impact_audio.data_base64);
+          setAudioSamples(decoded.samples);
+          setAudioSampleRateHz(
+            reqPayload.impact_audio.sample_rate_hz || decoded.sampleRate || 16000,
+          );
+        } catch {
+          setAudioEnabled(false);
+          setAudioWavBase64(null);
+          setAudioSamples(new Float32Array(0));
+        }
+      } else {
+        setAudioEnabled(false);
+        setAudioWavBase64(null);
+        setAudioSamples(new Float32Array(0));
+      }
+
+      if (
+        reqPayload.vibration_trace &&
+        Array.isArray(reqPayload.vibration_trace.samples) &&
+        reqPayload.vibration_trace.samples.length > 0
+      ) {
+        setVibrationEnabled(true);
+        setVibrationSamples(reqPayload.vibration_trace.samples);
+        setVibrationSampleRateHz(reqPayload.vibration_trace.sample_rate_hz || 1000);
+      } else {
+        setVibrationEnabled(false);
+        setVibrationSamples([]);
+      }
+    } else {
+      // Legacy log entries saved before raw payload archiving
+      setSelectedPreset(null);
+      setCustomImageUrl(null);
+      setCustomImagePayload(null);
+      setLastImageSent(null);
+      setCustomImageLabel(
+        `Logged Drop · ${fullEntry.request_id} (image/raw signals not stored for older entry)`,
+      );
+      setAudioEnabled(Boolean(fullEntry.mfcc_summary?.audio_features));
+      setAudioWavBase64(null);
+      setAudioSamples(new Float32Array(0));
+      setVibrationEnabled(Boolean(fullEntry.mfcc_summary?.vibration_features));
+      setVibrationSamples([]);
+    }
+
+    setActiveTab(targetTab);
+  };
+
   const activeImageUrl = customImageUrl ?? selectedPreset?.imageUrl ?? '';
   const activeImageLabel = customImageUrl
     ? customImageLabel
@@ -1142,10 +1258,16 @@ export default function App() {
               setAudioWavBase64(wavB64);
               setAudioSamples(samples);
               setAudioSampleRateHz(sr);
+              setLastResponse((prev) =>
+                prev ? { ...prev, mfcc_summary: undefined } : prev,
+              );
             }}
             onUpdateVibration={(samples, sr) => {
               setVibrationSamples(samples);
               setVibrationSampleRateHz(sr);
+              setLastResponse((prev) =>
+                prev ? { ...prev, mfcc_summary: undefined } : prev,
+              );
             }}
             onToggleAudio={setAudioEnabled}
             onToggleVibration={setVibrationEnabled}
@@ -1171,16 +1293,11 @@ export default function App() {
         {activeTab === 'drop-log' && (
           <DropLogView
             entries={dropHistory}
+            loadingRequestId={loadingHistoryId}
             onClearHistory={() => void handleClearHistory()}
-            onSelectEntry={(entry) => {
-              setLastResponse(entry);
-              setManualConfirmationMsg(
-                entry.manual_label
-                  ? `Previously labeled manually as "${entry.manual_label}".`
-                  : null,
-              );
-              setActiveTab('workbench');
-            }}
+            onSelectEntry={(entry, targetTab) =>
+              void handleSelectHistoryEntry(entry, targetTab)
+            }
           />
         )}
       </main>

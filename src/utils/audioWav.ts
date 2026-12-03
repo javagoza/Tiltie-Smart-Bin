@@ -69,6 +69,9 @@ export function decodeWavBase64Client(base64: string): {
   sampleRate: number;
 } {
   const clean = base64.replace(/^data:[^;]+;base64,/, '').trim();
+  if (!clean) {
+    return { samples: new Float32Array(0), sampleRate: 16000 };
+  }
   const binary = atob(clean);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) {
@@ -78,14 +81,15 @@ export function decodeWavBase64Client(base64: string): {
   if (bytes.length < 44) {
     return { samples: new Float32Array(0), sampleRate: 16000 };
   }
-  const sampleRate = view.getUint32(24, true) || 16000;
-  const bitsPerSample = view.getUint16(34, true) || 16;
-  const numChannels = view.getUint16(22, true) || 1;
 
-  // Locate data chunk
   let offset = 12;
+  let audioFormat = 1;
+  let numChannels = 1;
+  let sampleRate = 16000;
+  let bitsPerSample = 16;
   let dataStart = 44;
   let dataLen = bytes.length - 44;
+
   while (offset + 8 <= bytes.length) {
     const id =
       String.fromCharCode(bytes[offset]) +
@@ -93,28 +97,50 @@ export function decodeWavBase64Client(base64: string): {
       String.fromCharCode(bytes[offset + 2]) +
       String.fromCharCode(bytes[offset + 3]);
     const size = view.getUint32(offset + 4, true);
-    if (id === 'data') {
-      dataStart = offset + 8;
+    const bodyStart = offset + 8;
+
+    if (id === 'fmt ' && bodyStart + 16 <= bytes.length) {
+      audioFormat = view.getUint16(bodyStart, true);
+      numChannels = Math.max(1, view.getUint16(bodyStart + 2, true) || 1);
+      sampleRate = view.getUint32(bodyStart + 4, true) || 16000;
+      bitsPerSample = view.getUint16(bodyStart + 14, true) || 16;
+    } else if (id === 'data') {
+      dataStart = bodyStart;
       dataLen = Math.min(size, bytes.length - dataStart);
       break;
     }
-    offset += 8 + size + (size % 2);
+    offset = bodyStart + size + (size % 2);
   }
 
-  const bytesPerSample = bitsPerSample / 8;
+  const bytesPerSample = Math.max(1, bitsPerSample / 8);
   const frameSize = bytesPerSample * numChannels;
   const frameCount = Math.floor(dataLen / frameSize);
   const out = new Float32Array(frameCount);
 
   for (let i = 0; i < frameCount; i++) {
-    const pos = dataStart + i * frameSize;
-    if (bitsPerSample === 16) {
-      out[i] = view.getInt16(pos, true) / 32768;
-    } else if (bitsPerSample === 8) {
-      out[i] = (view.getUint8(pos) - 128) / 128;
-    } else {
-      out[i] = 0;
+    let sum = 0;
+    for (let ch = 0; ch < numChannels; ch++) {
+      const pos = dataStart + i * frameSize + ch * bytesPerSample;
+      let val = 0;
+      if (audioFormat === 3 && bitsPerSample === 32) {
+        val = view.getFloat32(pos, true);
+      } else if (bitsPerSample === 16) {
+        val = view.getInt16(pos, true) / 32768;
+      } else if (bitsPerSample === 8) {
+        val = (view.getUint8(pos) - 128) / 128;
+      } else if (bitsPerSample === 24) {
+        const b0 = bytes[pos];
+        const b1 = bytes[pos + 1];
+        const b2 = bytes[pos + 2];
+        let intVal = b0 | (b1 << 8) | (b2 << 16);
+        if (intVal & 0x800000) intVal |= ~0xffffff;
+        val = intVal / 8388608;
+      } else if (bitsPerSample === 32) {
+        val = view.getInt32(pos, true) / 2147483648;
+      }
+      sum += val;
     }
+    out[i] = sum / numChannels;
   }
   return { samples: out, sampleRate };
 }

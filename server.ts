@@ -19,6 +19,7 @@ import {
   deleteLabeledSample,
   getDatasetStats,
   getDropHistory,
+  getDropHistoryByRequestId,
   getLabeledSamples,
   insertDropHistory,
   markDropManuallyLabeled,
@@ -136,6 +137,15 @@ app.get('/api/v1/history', (_req, res) => {
   res.json({ items: getDropHistory(50) });
 });
 
+app.get('/api/v1/history/:requestId', (req, res) => {
+  const item = getDropHistoryByRequestId(req.params.requestId);
+  if (!item) {
+    res.status(404).json({ error: 'History entry not found.', status: 404 });
+    return;
+  }
+  res.json({ item });
+});
+
 app.post('/api/v1/history/clear', (_req, res) => {
   clearDropHistory();
   res.json({ ok: true });
@@ -199,11 +209,14 @@ app.post('/api/v1/classify', async (req, res) => {
     const result = await classifyWasteDrop(validated);
 
     const source = req.headers['x-tiltie-source'] === 'workbench' ? 'workbench' : 'api';
-    insertDropHistory({
-      ...result,
-      timestamp: new Date().toISOString(),
-      source,
-    });
+    insertDropHistory(
+      {
+        ...result,
+        timestamp: new Date().toISOString(),
+        source,
+      },
+      validated,
+    );
 
     res.status(200).json(result);
   } catch (err) {

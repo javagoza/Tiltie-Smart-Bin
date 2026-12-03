@@ -4,8 +4,12 @@ import type { ClassificationOutcome, DropLogEntry } from '../shared/types';
 
 interface DropLogViewProps {
   entries: DropLogEntry[];
+  loadingRequestId?: string | null;
   onClearHistory: () => void;
-  onSelectEntry: (entry: DropLogEntry) => void;
+  onSelectEntry: (
+    entry: DropLogEntry,
+    targetTab?: 'workbench' | 'signal-lab',
+  ) => void;
 }
 
 const OUTCOME_FILTERS: ('All' | ClassificationOutcome)[] = [
@@ -20,6 +24,7 @@ const OUTCOME_FILTERS: ('All' | ClassificationOutcome)[] = [
 
 export const DropLogView: React.FC<DropLogViewProps> = ({
   entries,
+  loadingRequestId,
   onClearHistory,
   onSelectEntry,
 }) => {
@@ -112,51 +117,82 @@ export const DropLogView: React.FC<DropLogViewProps> = ({
                 <th className="py-2.5 pr-4">Timestamp</th>
                 <th className="py-2.5 pr-4">Identified Item</th>
                 <th className="py-2.5 pr-4">Outcome</th>
+                <th className="py-2.5 pr-4">Modalities</th>
                 <th className="py-2.5 pr-4">Manual Label</th>
                 <th className="py-2.5 pr-4 text-right">Confidence</th>
                 <th className="py-2.5 pr-4">Status</th>
-                <th className="py-2.5 text-right">Latency</th>
+                <th className="py-2.5 pr-4 text-right">Latency</th>
+                <th className="py-2.5 text-right">Inspect</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {filtered.map((row) => (
-                <tr
-                  key={`${row.request_id}-${row.timestamp}`}
-                  onClick={() => onSelectEntry(row)}
-                  className="hover:bg-slate-50 cursor-pointer transition-colors"
-                >
-                  <td className="py-2.5 pr-4 font-mono tabular-nums text-slate-500 whitespace-nowrap">
-                    {new Date(row.timestamp).toLocaleTimeString()}
-                  </td>
-                  <td className="py-2.5 pr-4 font-medium text-slate-900">
-                    {row.identified_item}
-                    <span className="ml-2 font-mono text-slate-400">{row.request_id}</span>
-                  </td>
-                  <td className="py-2.5 pr-4 text-slate-800 whitespace-nowrap">
-                    {row.compartment}
-                  </td>
-                  <td className="py-2.5 pr-4 font-mono text-emerald-700 whitespace-nowrap">
-                    {row.manual_label ? row.manual_label : '—'}
-                  </td>
-                  <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-slate-900">
-                    {(row.confidence * 100).toFixed(1)}%
-                  </td>
-                  <td className="py-2.5 pr-4 whitespace-nowrap">
-                    {row.action === 'REMOVE_ITEM' ? (
-                      <span className="text-rose-700 font-medium">✖ Unsupported</span>
-                    ) : row.action === 'MANUAL_CLASSIFICATION_REQUIRED' && !row.manual_label ? (
-                      <span className="text-amber-700 font-medium">▲ Needs Label</span>
-                    ) : row.conflict_detected ? (
-                      <span className="text-amber-700 font-medium">▲ Conflict</span>
-                    ) : (
-                      <span className="text-emerald-700 font-medium">● Nominal</span>
-                    )}
-                  </td>
-                  <td className="py-2.5 text-right font-mono tabular-nums text-slate-500 whitespace-nowrap">
-                    {row.latency_ms} ms
-                  </td>
-                </tr>
-              ))}
+              {filtered.map((row) => {
+                const isLoadingRow = loadingRequestId === row.request_id;
+                return (
+                  <tr
+                    key={`${row.request_id}-${row.timestamp}`}
+                    onClick={() => onSelectEntry(row, 'workbench')}
+                    className="hover:bg-slate-50 cursor-pointer transition-colors"
+                  >
+                    <td className="py-2.5 pr-4 font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                      {new Date(row.timestamp).toLocaleTimeString()}
+                    </td>
+                    <td className="py-2.5 pr-4 font-medium text-slate-900">
+                      <span className="hover:underline">{row.identified_item}</span>
+                      <span className="ml-2 font-mono text-slate-400">{row.request_id}</span>
+                    </td>
+                    <td className="py-2.5 pr-4 text-slate-800 whitespace-nowrap">
+                      {row.compartment}
+                    </td>
+                    <td className="py-2.5 pr-4 font-mono text-slate-600 whitespace-nowrap">
+                      {row.modalities_used.join(' · ')}
+                    </td>
+                    <td className="py-2.5 pr-4 font-mono text-emerald-700 whitespace-nowrap">
+                      {row.manual_label ? row.manual_label : '—'}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-slate-900">
+                      {(row.confidence * 100).toFixed(1)}%
+                    </td>
+                    <td className="py-2.5 pr-4 whitespace-nowrap">
+                      {row.action === 'REMOVE_ITEM' ? (
+                        <span className="text-rose-700 font-medium">✖ Unsupported</span>
+                      ) : row.action === 'MANUAL_CLASSIFICATION_REQUIRED' && !row.manual_label ? (
+                        <span className="text-amber-700 font-medium">▲ Needs Label</span>
+                      ) : row.conflict_detected ? (
+                        <span className="text-amber-700 font-medium">▲ Conflict</span>
+                      ) : (
+                        <span className="text-emerald-700 font-medium">● Nominal</span>
+                      )}
+                    </td>
+                    <td className="py-2.5 pr-4 text-right font-mono tabular-nums text-slate-500 whitespace-nowrap">
+                      {row.latency_ms} ms
+                    </td>
+                    <td
+                      className="py-2.5 text-right whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="inline-flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          disabled={isLoadingRow}
+                          onClick={() => onSelectEntry(row, 'workbench')}
+                          className="px-2 py-1 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 rounded cursor-pointer"
+                        >
+                          {isLoadingRow ? 'Loading...' : 'Workbench'}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isLoadingRow}
+                          onClick={() => onSelectEntry(row, 'signal-lab')}
+                          className="px-2 py-1 text-xs font-medium text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 disabled:opacity-50 rounded cursor-pointer"
+                        >
+                          Signal Lab
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

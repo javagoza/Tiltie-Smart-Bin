@@ -98,6 +98,8 @@ export interface DropLogEntry extends ClassifyResponse {
   manual_label?: AssignableLabel;
   manual_labeled_at?: string;
   sample_id?: string;
+  has_stored_payload?: boolean;
+  request_payload?: ClassifyRequest;
 }
 
 export interface LabeledSample {

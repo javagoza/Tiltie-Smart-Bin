@@ -60,6 +60,12 @@ const ENDPOINTS = [
   },
   {
     method: 'GET',
+    path: '/api/v1/history/:requestId',
+    purpose: 'Fetch stored image, audio & vibration payload for a drop',
+    output: '200 JSON',
+  },
+  {
+    method: 'GET',
     path: '/api/v1/openapi.json',
     purpose: 'OpenAPI 3.0.3 schema (automated codegen)',
     output: 'JSON',

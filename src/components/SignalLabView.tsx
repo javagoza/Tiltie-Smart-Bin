@@ -1,7 +1,7 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Mic, Play, Square, Upload } from 'lucide-react';
 import type { MfccSummary } from '../shared/types';
-import { encodePcmToWavBase64, playWavBase64 } from '../utils/audioWav';
+import { decodeWavBase64Client, encodePcmToWavBase64, playWavBase64 } from '../utils/audioWav';
 import { MelSpectrumChart, MfccBarChart, WaveformChart } from './SignalCharts';
 
 interface SignalLabViewProps {
@@ -44,6 +44,16 @@ export const SignalLabView: React.FC<SignalLabViewProps> = ({
     ),
   );
   const [vibEditorErr, setVibEditorErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setVibJsonInput(
+      JSON.stringify(
+        { sample_rate_hz: vibrationSampleRateHz, samples: vibrationSamples.slice(0, 64) },
+        null,
+        2,
+      ),
+    );
+  }, [vibrationSampleRateHz, vibrationSamples]);
 
   const audioStats = mfccSummary?.audio_features;
   const vibStats = mfccSummary?.vibration_features;
@@ -124,17 +134,11 @@ export const SignalLabView: React.FC<SignalLabViewProps> = ({
         binary += String.fromCharCode(bytes[i]);
       }
       const b64 = btoa(binary);
-      const view = new DataView(arrayBuf);
-      const sr = bytes.length >= 28 ? view.getUint32(24, true) || 16000 : 16000;
-      const frameCount = Math.max(0, Math.floor((bytes.length - 44) / 2));
-      const samples = new Float32Array(frameCount);
-      for (let i = 0; i < frameCount; i++) {
-        samples[i] = view.getInt16(44 + i * 2, true) / 32768;
-      }
+      const { samples, sampleRate } = decodeWavBase64Client(b64);
       onToggleAudio(true);
-      onUpdateAudio(b64, samples, sr);
+      onUpdateAudio(b64, samples, sampleRate);
     } catch {
-      setMicError('Could not parse WAV file. Ensure 16-bit PCM RIFF/WAV format.');
+      setMicError('Could not parse WAV file. Ensure valid RIFF/WAV format.');
     }
   };
 

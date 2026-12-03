@@ -192,8 +192,8 @@ Streams the full labeled dataset as `application/x-ndjson` (`.jsonl`) for model 
 ### `DELETE /api/v1/samples/{id}`
 Removes a specific sample and returns updated `DatasetStats`.
 
-### `GET /api/v1/history` & `POST /api/v1/history/clear`
-Reads or clears the audit ledger of up to 50 recent classification events.
+### `GET /api/v1/history`, `GET /api/v1/history/{request_id}`, & `POST /api/v1/history/clear`
+Reads or clears the audit ledger of up to 50 recent classification events. Fetching `/api/v1/history/{request_id}` returns the stored `request_payload` (original image, WAV audio, and vibration trace) for replay in the Workbench and Signal Lab.
 
 ---
 
